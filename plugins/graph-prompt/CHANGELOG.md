@@ -1,6 +1,10 @@
 # Changelog — graph-prompt plugin
 
-Plugin version 3.6.1 (the version in `.claude-plugin/plugin.json`) carries prompt v3.6.
+Plugin version 3.6.2 (the version in `.claude-plugin/plugin.json`) carries prompt v3.6.
+
+## Plugin 3.6.2
+
+This patch synchronizes the test matrix heading with the plugin manifest. The prompt, runtime code and calibration observations are unchanged from 3.6.1.
 
 ## Plugin 3.6.1
 
