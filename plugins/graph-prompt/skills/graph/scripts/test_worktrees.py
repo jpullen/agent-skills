@@ -127,8 +127,9 @@ def test_conflict_is_aborted_and_reported(repo):
 
 def test_retry_stacks_on_previous_attempt(repo):
     s = start(repo)
-    _, c1 = build(repo, s, "a", 1, s["base"], {"a.txt": "a v1\n"})
+    n1, c1 = build(repo, s, "a", 1, s["base"], {"a.txt": "a v1\n"})
     n2, c2 = build(repo, s, "a", 2, c1, {"a.txt": "a v2\n"})
+    assert n2["worktree"] == n1["worktree"]
     assert n2["base"] == c1 and n2["branch"] == f"graph/{SLUG}/a/a2"
     assert sh(repo, "git", "diff", "--name-only", c1, c2) == "a.txt"
     code, r = wt("commit", n2["worktree"], "--message", "empty")
@@ -660,3 +661,36 @@ def test_review_w10_scans_a_squashed_landing(repo):
     d = squash_record(repo, s, ig, c, {"kind": "squashed", "commit": squashed}, AUTHOR)
     found = wt("verify", d)[1]["findings"]
     assert [f[:16] for f in found] == [f"W10 {squashed[:12]}"]
+
+
+@pytest.mark.parametrize("name", [" guide.md", "guide.md ", "line\nbreak", 'quote"file', "café.md"])
+def test_exact_git_paths(repo, name):
+    s = start(repo)
+    n, commit = build(repo, s, "a", 1, s["base"], {name: "change\n"})
+    scope = ("scope", n["worktree"], "--base", s["base"], "--commit", commit, "--writes")
+    code, result = wt(*scope, "guide.md")
+    assert code == 1 and result["outside"] == [name]
+    code, result = wt(*scope, name)
+    assert code == 0 and result["changed"] == [name]
+    code, integration = wt("integrate", repo, "--slug", SLUG, "--attempt", 1,
+                           "--base", s["base"], "--accepted", f"a={commit}")
+    assert code == 0 and integration["changed"] == [name]
+    code, history = wt("history", repo, "--base", s["base"], "--commit", commit)
+    assert code == 0 and history["commits"][0]["paths"] == [name]
+    workspace = dict(branch=n["branch"], base=n["base"], commit=commit, changed=["guide.md"])
+    rows = [row("node", "a", 1, workspace)]
+    code, result = wt("verify", record(repo, s, rows))
+    assert code == 1 and result["findings"][0].startswith("W04")
+    workspace["changed"] = [name]
+    assert wt("verify", record(repo, s, rows))[0] == 0
+
+
+def test_cleanup_leaves_unrelated_missing_worktree_registered(repo):
+    s = start(repo)
+    other = repo.parent / "other"
+    sh(repo, "git", "worktree", "add", "--detach", str(other), "HEAD")
+    offline = other.rename(repo.parent / "offline")
+    code, result = wt("cleanup", repo, "--root", s["root"])
+    assert code == 0 and result["removed"] == [s["baseline"]]
+    offline.rename(other)
+    assert sh(other, "git", "rev-parse", "HEAD") == s["base"]
