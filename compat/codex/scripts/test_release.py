@@ -53,8 +53,14 @@ def main():
         p.error('test output must be outside the skill directory')
     output.mkdir(parents=True, exist_ok=False)
     kit = record_dir(root)
+    suites = [kit, root / 'tests']
+    scripts = selected_kit / 'scripts'
+    if selected_kit == repository_skills(root):
+        scripts = selected_kit / 'graph/scripts'
+    if (scripts / 'test_worktrees.py').is_file():
+        suites.append(scripts / 'test_worktrees.py')
     commands = [
-        [sys.executable, '-m', 'pytest', '-q', str(kit), str(root/'tests')],
+        [sys.executable, '-m', 'pytest', '-q', *map(str, suites)],
         [sys.executable, str(kit/'validate.py'), str(kit/'example'), '--models', 'haiku,sonnet,opus,fable', '--all'],
         [sys.executable, str(kit/'gen_fixtures.py'), str(kit/'example'), str(output/'mutants'), '--models', 'haiku,sonnet,opus,fable']]
     results = []

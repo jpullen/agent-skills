@@ -449,7 +449,8 @@ def test_c33_imports_stdlib_and_yaml_only():
             modules |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom):
             modules.add("<relative>" if node.level else (node.module or "").split(".")[0])
-    allowed = set(sys.stdlib_module_names) | {"yaml"}
+    # Python 3.9 lacks the stdlib inventory. Limit the fallback to the modules used here.
+    allowed = set(getattr(sys, "stdlib_module_names", ("os", "sys"))) | {"yaml"}
     assert modules <= allowed, f"non-allowed imports: {sorted(modules - allowed)}"
 
 

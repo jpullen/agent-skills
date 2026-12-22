@@ -1321,7 +1321,8 @@ def test_c40_imports_are_stdlib_yaml_and_coverage_only():
             modules |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             modules.add((node.module or "").split(".")[0])
-    allowed = set(sys.stdlib_module_names) | {"yaml", "coverage"}
+    # Python 3.9 lacks the stdlib inventory. Limit the fallback to the modules used here.
+    allowed = set(getattr(sys, "stdlib_module_names", ("os", "sys"))) | {"yaml", "coverage"}
     assert modules <= allowed, f"non-allowed imports: {sorted(modules - allowed)}"
 
 

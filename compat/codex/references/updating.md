@@ -8,6 +8,8 @@ The following tested-candidate procedure is retained unchanged under this source
 
 Every release evaluation must contain a Release disposition: preserved archive and source manifest, reviewed adaptation diff, actual tests and fresh scenario receipts, exact selected package identity, and qualified adoption status. None means no new release is selected and the previous identity remains active.
 
+For v3.6, use Git 2.31 or later for the worktree tests. In an assembled package copy both worktrees.py and test_worktrees.py from plugins/graph-prompt/skills/graph/scripts/ to kit/scripts/. Keep example-worktree/ next to example/ in kit/graph-record/. The release runner exercises these tests in both layouts.
+
 Use one explicit Python interpreter with the dependencies in requirements.txt. Python3.9.6 was used for this evaluation; a different interpreter must pass the environment preflight and release suite. Use sys.executable for subprocesses. Never count an import error as an assertion-red result.
 
 1. Stage using `python scripts/import_release.py ARCHIVE NEW_DIRECTORY --previous PREVIOUS_SOURCE`. The destination must not exist. Both the v3.3 kit-prefixed and v3.4 flat-root archives are supported. Staging normalizes paths under kit/ while preserving each file's bytes; import-manifest.json records the original archive digest, source layout, original-to-normalized paths and file differences. Preserve the original ZIP and unmodified extracted source separately. A raw flat previous tree and a normalized prior stage compare on the same normalized paths. No archive program is executed during import.

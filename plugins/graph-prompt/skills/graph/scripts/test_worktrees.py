@@ -327,7 +327,10 @@ def test_rf61_exclude_keeps_gate_byproducts_out_of_commits(repo):
 
 def test_rf63_verify_reads_the_bundled_record_layout(repo):
     """verify must read progress.yaml the way validate.py does: no wrapper key."""
-    ex = HERE.parent.parent / "graph-record" / "scripts" / "example-worktree"
+    records = HERE.parent / "graph-record"
+    if not (records / "validate.py").is_file():
+        records = HERE.parent.parent / "graph-record" / "scripts"
+    ex = records / "example-worktree"
     code, r = wt("verify", ex, "--repo", repo)
     assert code == 1 and r["findings"] and "note" not in r  # synthetic commits are not in this repo: W01, not a silent no-op
 
