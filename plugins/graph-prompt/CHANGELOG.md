@@ -1,6 +1,10 @@
 # Changelog — graph-prompt plugin
 
-Plugin version 3.6.2 (the version in `.claude-plugin/plugin.json`) carries prompt v3.6.
+Plugin version 3.6.3 (the version in `.claude-plugin/plugin.json`) carries prompt v3.6.
+
+## Plugin 3.6.3
+
+Worktree checks preserve exact Git filenames, including whitespace, quotes, Unicode and line breaks. Cleanup leaves unrelated offline worktrees registered. Six regression cases cover these behaviors. The graph prompt remains v3.6.
 
 ## Plugin 3.6.2
 

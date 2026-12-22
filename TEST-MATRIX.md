@@ -1,4 +1,4 @@
-# Test coverage matrix (kit v3.6.2, calibration through 2026-11-20, after runs 13 to 15)
+# Test coverage matrix (kit v3.6.3, calibration through 2026-11-20, after runs 13 to 15)
 
 Source of truth for what the calibration apparatus has exercised. The deterministic side — everything checkable without a model — is `python3 harness/run.py` (see `harness/README.md`); its totals line is itself checked by the harness. An interactive version (not published) also exists, with an evidence grid, return-path transition coverage, and Pareto and set-cover views. Runs 1–6 predate the v3 record and are not counted. Keys (Gnn, Inn) name conditions; the set cover targets those whose status is `never` or `partial`, and a condition marked `covered` (G06, for one) is not open.
 
