@@ -83,7 +83,7 @@ def out(repo, *args):
 
 
 def git_paths(repo, command, *args):
-    """Preserve filenames without quoting, newline conversion or trimming."""
+    """Read exact filenames from NUL-delimited Git output."""
     raw = git(repo, command, "--name-only", "-z", *args, text=False).stdout
     return [os.fsdecode(path) for path in raw.split(b"\0") if path]
 
