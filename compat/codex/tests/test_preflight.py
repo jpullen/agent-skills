@@ -361,3 +361,30 @@ def test_run_inside_package_rejected_before_packet(tmp_path, monkeypatch, capsys
     assert module.main(['prepare', str(root), '--models', MODELS]) == 2
     assert 'outside the selected package' in capsys.readouterr().err
     assert not (root / 'review-packet.json').exists()
+
+
+@pytest.mark.parametrize("relative", [
+    "graph-record/SKILL.md",
+    "graph/references/graph-prompt-rulings.md",
+    "graph/references/graph-record.schema.json",
+    "graph-record/scripts/REPORT-SPEC.md",
+])
+def test_repository_instruction_drift(tmp_path, monkeypatch, relative):
+    spec = importlib.util.spec_from_file_location("repository_preflight", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    package = tmp_path / "compat/codex"
+    package.mkdir(parents=True)
+    monkeypatch.setattr(module, "PACKAGE", package)
+    skills = tmp_path / "plugins/graph-prompt/skills"
+    validator = skills / "graph-record/scripts/validate.py"
+    validator.parent.mkdir(parents=True)
+    validator.touch()
+    selected = skills / relative
+    selected.parent.mkdir(parents=True, exist_ok=True)
+    selected.write_text("original")
+    baseline = module.toolchain_fingerprint()
+    selected.write_text("changed")
+    assert module.toolchain_fingerprint() != baseline
+    selected.write_text("original")
+    assert module.toolchain_fingerprint() == baseline

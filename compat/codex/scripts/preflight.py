@@ -83,7 +83,11 @@ def toolchain_fingerprint():
     skills = repository_kit()
     if skills is not None and not (PACKAGE / "kit/graph-record/validate.py").is_file():
         # used in place: the prompt and the record scripts are part of the selected toolchain too
-        selected = [skills / "graph/SKILL.md", *sorted((skills / "graph/scripts").glob("*.py")),
+        selected = [skills / "graph/SKILL.md", skills / "graph-record/SKILL.md",
+                    *sorted((skills / "graph/references").glob("*.md")),
+                    skills / "graph/references/graph-record.schema.json",
+                    *sorted((skills / "graph-record/scripts").glob("*-SPEC.md")),
+                    *sorted((skills / "graph/scripts").glob("*.py")),
                     *sorted((skills / "graph-record/scripts").glob("*.py")), skills / "graph-record/scripts/graph-record.schema.json"]
         for path in selected:
             if path.is_file() and not path.name.startswith("test_"):
