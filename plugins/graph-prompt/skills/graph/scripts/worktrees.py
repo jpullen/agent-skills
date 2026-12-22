@@ -71,15 +71,21 @@ class Fail(Exception):
         self.code, self.payload = code, payload
 
 
-def git(repo, *args, check=True):
-    r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+def git(repo, *args, check=True, text=True):
+    r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=text)
     if check and r.returncode != 0:
-        raise Fail(2, {"error": f"git {' '.join(args)}", "stderr": r.stderr.strip()})
+        raise Fail(2, {"error": f"git {' '.join(args)}", "stderr": os.fsdecode(r.stderr).strip()})
     return r
 
 
 def out(repo, *args):
     return git(repo, *args).stdout.strip()
+
+
+def git_paths(repo, command, *args):
+    """Read exact filenames from NUL-delimited Git output."""
+    raw = git(repo, command, "--name-only", "-z", *args, text=False).stdout
+    return [os.fsdecode(path) for path in raw.split(b"\0") if path]
 
 
 def is_ancestor(repo, a, b):
@@ -126,7 +132,7 @@ def merge_all(wt, commits, label):
     for name, sha in commits:
         r = git(wt, "merge", "--no-edit", "-m", f"{label} <- {name}", sha, check=False)
         if r.returncode != 0:
-            conflicts = out(wt, "diff", "--name-only", "--diff-filter=U").splitlines()
+            conflicts = git_paths(wt, "diff", "--diff-filter=U")
             git(wt, "merge", "--abort", check=False)
             raise Fail(3, {"error": "merge conflict", "merging": name, "commit": sha, "conflicts": conflicts,
                            "stderr": r.stderr.strip()})
@@ -240,7 +246,7 @@ def cmd_scope(a):
         writes = nodes[a.node]["writes"]
     else:
         raise Fail(2, {"error": "give --writes, or --graph with --node"})
-    changed = out(a.worktree, "diff", "--no-renames", "--name-only", a.base, a.commit).splitlines()  # a rename's source is a change too
+    changed = git_paths(a.worktree, "diff", "--no-renames", a.base, a.commit)  # a rename's source is a change too
     outside = [p for p in changed if not in_writes(p, writes)]
     return (1 if outside else 0), {"changed": changed, "outside": outside, "writes": writes}
 
@@ -262,7 +268,7 @@ def cmd_integrate(a):
     if missing:
         raise Fail(3, {"error": "accepted commits not contained in the integration commit", "nodes": missing})
     return 0, {"worktree": wt, "branch": branch, "base": a.base, "commit": head,
-               "changed": out(wt, "diff", "--no-renames", "--name-only", a.base, head).splitlines(),
+               "changed": git_paths(wt, "diff", "--no-renames", a.base, head),
                "order": [n for n, _ in accepted]}
 
 
@@ -296,7 +302,7 @@ def cmd_verify(a):
         tip = git(repo, "rev-parse", "--verify", "--quiet", "refs/heads/" + w["branch"], check=False).stdout.strip()
         if tip != w["commit"]:
             findings.append(f"W03 {who}: branch {w['branch']} tip is {tip[:12] or 'missing'}, not the recorded commit")
-        diff = set(out(repo, "diff", "--no-renames", "--name-only", scope_base, w["commit"]).splitlines())
+        diff = set(git_paths(repo, "diff", "--no-renames", scope_base, w["commit"]))
         if diff != set(w["changed"]):
             findings.append(f"W04 {who}: changed list differs from git diff (git has {sorted(diff ^ set(w['changed']))} different)")
         if s["kind"] == "node":
@@ -363,7 +369,7 @@ def cmd_history(a):
     try:
         for c in commits:
             row = {"commit": c, "author": out(a.repo, "log", "-1", "--format=%an <%ae>", c), "subject": out(a.repo, "log", "-1", "--format=%s", c),
-                   "paths": out(a.repo, "diff-tree", "--no-renames", "--no-commit-id", "--name-only", "-r", "-m", "--first-parent", c).splitlines()}
+                   "paths": git_paths(a.repo, "diff-tree", "--no-renames", "--no-commit-id", "-r", "-m", "--first-parent", c)}
             if forbid and forbid.search(out(a.repo, "log", "-1", "--format=%an <%ae>%n%cn <%ce>%n%B", c)):
                 row["forbidden"] = True
                 failed.append(c)
@@ -415,7 +421,6 @@ def cmd_cleanup(a):
             kept.append(p); continue
         git(a.repo, "worktree", "remove", p)
         removed.append(p)
-    git(a.repo, "worktree", "prune")
     if os.path.isdir(root) and not os.listdir(root):
         os.rmdir(root)
     return (1 if kept else 0), {"removed": removed, "kept": kept}
